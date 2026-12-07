@@ -1,0 +1,251 @@
+{
+  "title": "84㎡C2형 단위세대 전등설비 평면도 (확장형)",
+  "legend": [
+    {
+      "symbol": "●",
+      "desc": "1구 스위치"
+    },
+    {
+      "symbol": "●●",
+      "desc": "2구 스위치"
+    },
+    {
+      "symbol": "●●●",
+      "desc": "3구 스위치"
+    },
+    {
+      "symbol": "●●●●",
+      "desc": "4구 스위치"
+    },
+    {
+      "symbol": "일괄",
+      "desc": "일괄소등스위치"
+    },
+    {
+      "symbol": "◪",
+      "desc": "세대분전반"
+    },
+    {
+      "symbol": "A (□)",
+      "desc": "LED 직부등 (LED 60W) (비고: 거실)"
+    },
+    {
+      "symbol": "B (□)",
+      "desc": "LED 직부등 (LED 50W) (비고: 침실1)"
+    },
+    {
+      "symbol": "C (□)",
+      "desc": "LED 직부등 (LED 40W) (비고: 침실2,3 및 다목적실)"
+    },
+    {
+      "symbol": "D (▭)",
+      "desc": "LED 직부등 (LED 20W) (비고: 주방)"
+    },
+    {
+      "symbol": "E (⊕)",
+      "desc": "LED 직부등 (LED 8W) (비고: 욕실)"
+    },
+    {
+      "symbol": "F (◎)",
+      "desc": "LED 다운라이트 (LED 12W) (비고: 식탁등, 드레스룸)"
+    },
+    {
+      "symbol": "G (○)",
+      "desc": "LED 직부등 (LED 10W) (비고: 발코니)"
+    },
+    {
+      "symbol": "H (◎)",
+      "desc": "LED 다운라이트 (LED 5W) (비고: 복도)"
+    },
+    {
+      "symbol": "I (⊙)",
+      "desc": "LED 센서등 (LED 12W) (비고: 현관)"
+    },
+    {
+      "symbol": "J (┨)",
+      "desc": "LED 벽부등 (LED 10W) (비고: 실외기실)"
+    }
+  ],
+  "notes": [
+    "NOTE: *. 실시설계시 제품, 위치, 수량의 변경이 가능하다.",
+    "*. 전등설비 배관배선은 특기없는 한 다음을 참조한다.",
+    "HFIX 2.5㎟ x 2, E-2.5㎟ (16C)",
+    "HFIX 2.5㎟ x 3, E-2.5㎟ (16C)",
+    "HFIX 2.5㎟ x 4, E-2.5㎟ (22C)",
+    "HFIX 2.5㎟ x 5, E-2.5㎟ (22C)",
+    "HFIX 2.5㎟ x 6, E-2.5㎟ (22C)",
+    "HFIX 2.5㎟ x 7, E-2.5㎟ (28C)",
+    "HFIX 2.5㎟ x 8, E-2.5㎟ (28C)",
+    "단, 스위치 배선은 접지선을 제외한다.",
+    "*. 단위세대에 관련된 설치기구등의 모든 사항은 모델하우스에 따라 변동될수 있음.",
+    "친환경 및 에너지 의무사항 관련 기준 적용",
+    "*. 현관등의 조명기구는 일정시간 후 자동 소등되는 \"조도자동조절 조명기구(센서)\"를 채택하였음.",
+    "*. 세대별로 일괄소등스위치는 전기용품 안전관리법 제5조에 의한 안전인증을 취득한 제품을 설치하였음.",
+    "*. 세대 및 공용부위에 설치되는 조명기구는 산업통상자원부 고시 [효율관리기자재의 운용에 관한 규정]에 따른 최저소비효율 기준을 만족하는 제품을 사용한다."
+  ],
+  "rooms": [
+    {
+      "name": "발코니2",
+      "items": [
+        {
+          "symbol": "LED 직부등 (LED 10W)",
+          "count": 1,
+          "uncertain": false
+        }
+      ]
+    },
+    {
+      "name": "주방/식당",
+      "items": [
+        {
+          "symbol": "LED 직부등 (LED 20W)",
+          "count": 1,
+          "uncertain": false
+        },
+        {
+          "symbol": "LED 다운라이트 (LED 12W)",
+          "count": 1,
+          "uncertain": false
+        },
+        {
+          "symbol": "2구 스위치",
+          "count": 1,
+          "uncertain": true
+        }
+      ]
+    },
+    {
+      "name": "드레스룸",
+      "items": [
+        {
+          "symbol": "LED 다운라이트 (LED 12W)",
+          "count": 1,
+          "uncertain": false
+        },
+        {
+          "symbol": "LED 직부등 (LED 8W)",
+          "count": 1,
+          "uncertain": false
+        },
+        {
+          "symbol": "2구 스위치",
+          "count": 1,
+          "uncertain": true
+        }
+      ]
+    },
+    {
+      "name": "욕실2",
+      "items": [
+        {
+          "symbol": "LED 직부등 (LED 8W)",
+          "count": 1,
+          "uncertain": false
+        }
+      ]
+    },
+    {
+      "name": "침실1",
+      "items": [
+        {
+          "symbol": "LED 직부등 (LED 50W)",
+          "count": 1,
+          "uncertain": false
+        },
+        {
+          "symbol": "3구 스위치",
+          "count": 1,
+          "uncertain": false
+        }
+      ]
+    },
+    {
+      "name": "실외기 설치공간",
+      "items": [
+        {
+          "symbol": "LED 벽부등 (LED 10W)",
+          "count": 1,
+          "uncertain": false
+        }
+      ]
+    },
+    {
+      "name": "발코니1",
+      "items": [
+        {
+          "symbol": "LED 직부등 (LED 10W)",
+          "count": 1,
+          "uncertain": false
+        }
+      ]
+    },
+    {
+      "name": "거실",
+      "items": [
+        {
+          "symbol": "LED 직부등 (LED 60W)",
+          "count": 1,
+          "uncertain": false
+        },
+        {
+          "symbol": "2구 스위치",
+          "count": 1,
+          "uncertain": true
+        }
+      ]
+    },
+    {
+      "name": "복도(도면상 실명 미표기)",
+      "items": [
+        {
+          "symbol": "LED 다운라이트 (LED 5W)",
+          "count": 2,
+          "uncertain": false
+        },
+        {
+          "symbol": "2구 스위치",
+          "count": 1,
+          "uncertain": true
+        },
+        {
+          "symbol": "일괄소등스위치",
+          "count": 1,
+          "uncertain": true
+        }
+      ]
+    },
+    {
+      "name": "현관",
+      "items": [
+        {
+          "symbol": "LED 센서등 (LED 12W)",
+          "count": 1,
+          "uncertain": false
+        },
+        {
+          "symbol": "세대분전반",
+          "count": 1,
+          "uncertain": false
+        }
+      ]
+    },
+    {
+      "name": "욕실1",
+      "items": [
+        {
+          "symbol": "LED 직부등 (LED 8W)",
+          "count": 1,
+          "uncertain": false
+        }
+      ]
+    },
+    {
+      "name": "침실2",
+      "items": []
+    },
+    {
+      "name": "침실3",
+      "items": []
+    }
+  ]
+}
