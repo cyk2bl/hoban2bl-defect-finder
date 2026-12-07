@@ -53,7 +53,7 @@ plans["99B"] = plans["99A"]
 js = "// 자동 생성(build.py)\nwindow.SHEETS = " + json.dumps(sheets, ensure_ascii=False) + ";\nwindow.PLANS = " + json.dumps(plans) + ";\n"
 (SRC / "sheets.js").write_text(js, encoding="utf-8")
 html = (SRC / "index.html").read_text(encoding="utf-8")
-for name in ["extra.js", "data.js", "sheets.js"]:
+for name in ["glossary.js", "extra.js", "data.js", "sheets.js"]:
     body = (SRC / name).read_text(encoding="utf-8").replace("</script", "<\\/script")
     html = html.replace(f'<script src="{name}"></script>', f"<script>\n{body}\n</script>")
 (DIST / "index.html").write_text(html, encoding="utf-8")
