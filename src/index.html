@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>2BL 사전점검 하자 탐지기</title>
+<style>
+:root{--bg:#0c1411;--surface:#121d18;--sub:#18261f;--border:#2a3b33;--text:#e7efe9;--muted:#9fb1a7;--primary:#4cc796;--pweak:#173328;--band:#0e3a2b;--tape:#e2b93a;--tink:#2a1f00;--ok:#4cc796;--okw:#163126;--bad:#ff7a6e;--badw:#3a1a17;--na:#a3b0a9;--naw:#22302a;--warnbg:#33290a;--warnbd:#8a6d12;--warn:#ffd970;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:var(--text)}
+:focus-visible{outline:3px solid var(--tape);outline-offset:2px}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(14px,env(safe-area-inset-left))}
+header{background:var(--band);padding:18px 0 14px}
+h1{margin:0;font-size:clamp(24px,5vw,34px);letter-spacing:-.02em;line-height:1.15}
+.sub{margin:6px 0 0;color:#a9d4c0;font-size:14px}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.stat{padding:6px 12px;border-radius:8px;background:rgba(255,255,255,.08);font-size:14px}
+.stat b{font-size:18px;margin-right:4px;font-variant-numeric:tabular-nums}
+.stat.bad b{color:var(--bad)}.stat.tape{background:var(--tape);color:var(--tink);font-weight:700}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--border)}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tab{flex:0 0 auto;min-height:48px;padding:0 14px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font-weight:700;cursor:pointer;white-space:nowrap}
+.tab.on{color:var(--text);border-bottom-color:var(--primary)}
+main{padding:16px 0 80px}
+section[hidden]{display:none}
+h2{font-size:20px;margin:22px 0 10px}
+h3{font-size:17px;margin:0}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px}
+.muted{color:var(--muted);font-size:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+select,input[type=text],input[type=number],textarea{background:var(--sub);border:1px solid var(--border);border-radius:8px;min-height:44px;padding:8px 10px;width:100%}
+textarea{min-height:70px;resize:vertical}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 10px;border:1px solid var(--border);border-radius:8px;background:var(--sub);cursor:pointer;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--primary)}
+.btn{min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:8px;background:var(--sub);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--primary);border-color:var(--primary);color:#06140e}
+.btn.sm{min-height:36px;padding:0 10px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.warn{background:var(--warnbg);border:1px solid var(--warnbd);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:14px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0;position:sticky;top:49px;background:var(--bg);z-index:4;scrollbar-width:thin}
+.chip{flex:0 0 auto;min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--sub);cursor:pointer;font-size:14px;white-space:nowrap}
+.chip.on{background:var(--primary);color:#06140e;border-color:var(--primary);font-weight:700}
+.chip .n{margin-left:4px;color:var(--bad);font-weight:700}
+.chip.on .n{color:#7a0f05}
+.room{scroll-margin-top:100px}
+.room>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px}
+.room>summary::-webkit-details-marker{display:none}
+.prog{font-size:13px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{height:4px;border-radius:2px;background:var(--naw);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--primary)}
+.item{border-top:1px solid var(--border);padding:12px 0}
+.item:first-of-type{border-top:0}
+.ititle{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:700}
+.badge{font-size:12px;font-weight:600;padding:1px 7px;border-radius:6px;background:var(--naw);color:var(--muted)}
+.badge.sev{background:var(--badw);color:var(--bad)}
+.badge.opt{background:var(--pweak);color:var(--primary)}
+.how{margin:6px 0 2px;font-size:14px}
+.crit{font-size:14px;color:var(--muted)}
+.crit b{color:var(--text);font-weight:600}
+.basis{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.bchip{font-size:12px;padding:3px 8px;border-radius:6px;border:1px dashed var(--border);background:none;color:var(--primary);cursor:pointer}
+.st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;max-width:420px}
+.st button{min-height:44px;border-radius:8px;border:1px solid var(--border);background:var(--sub);cursor:pointer;font-weight:700;color:var(--muted)}
+.st button.on[data-v=ok]{background:var(--okw);color:var(--ok);border-color:var(--ok)}
+.st button.on[data-v=bad]{background:var(--badw);color:var(--bad);border-color:var(--bad)}
+.st button.on[data-v=na]{background:var(--naw);color:var(--text)}
+.defect{margin-top:8px;padding:10px;border-radius:8px;background:var(--badw)}
+.thumbs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.thumb{position:relative;width:76px;height:76px;border-radius:6px;overflow:hidden;border:1px solid var(--border)}
+.thumb img{width:100%;height:100%;object-fit:cover;cursor:zoom-in}
+.thumb button{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;cursor:pointer;line-height:1}
+.counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:6px 0 4px}
+.cnt{padding:8px 10px;border-radius:8px;background:var(--sub);font-size:14px}
+.cnt input{min-height:36px;margin-top:4px}
+.cnt.mis{outline:2px solid var(--bad)}
+.filter{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+dialog{width:min(900px,96vw);max-width:96vw;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog img{max-width:100%}
+.plan{width:100%;border-radius:8px;background:#fff;cursor:zoom-in}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--border);padding:8px 6px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.tl{list-style:none;padding:0;margin:0}
+.tl li{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.tl b{color:var(--tape);font-variant-numeric:tabular-nums}
+.list-item{padding:10px 0;border-top:1px solid var(--border)}
+.list-item .where{font-size:13px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;padding:24px 0;text-align:center}
+@media print{
+  header,nav,.no-print,.btn,.st,.filter,.chips{display:none!important}
+  body{background:#fff;color:#000;font-size:12px}
+  section{display:none!important}section#tab-list{display:block!important}
+  .card{border:1px solid #999;break-inside:avoid;background:#fff}
+  .badge.sev{color:#b00;background:#fee}
+  .thumb{width:120px;height:120px}
+  #printHead{display:block!important}
+}
+#printHead{display:none}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>2BL 사전점검 하자 탐지기</h1>
+  <p class="sub">천안 일봉공원 2BL · 도면·법령 근거로 세대(전용)와 공용부분 하자를 빠짐없이 찾고 사진과 함께 정리</p>
+  <div class="stats" id="stats"></div>
+</div></header>
+<nav class="tabs"><div class="wrap" role="tablist">
+  <button class="tab on" data-tab="setup">① 세대 설정</button>
+  <button class="tab" data-tab="unit">② 세대(전용)</button>
+  <button class="tab" data-tab="common">③ 공용부분</button>
+  <button class="tab" data-tab="list">④ 하자 목록</button>
+  <button class="tab" data-tab="law">⑤ 근거·제도</button>
+</div></nav>
+<main class="wrap">
+  <section id="tab-setup"></section>
+  <section id="tab-unit" hidden></section>
+  <section id="tab-common" hidden></section>
+  <section id="tab-list" hidden></section>
+  <section id="tab-law" hidden></section>
+</main>
+<footer class="wrap">비공식 입주예정자용 도구 · 기록과 사진은 이 기기 브라우저에만 저장되며 어디로도 전송되지 않습니다 · 공식 접수는 시행사 안내를 따르세요</footer>
+<dialog id="dlg"><div id="dlgBody"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="dlgClose">닫기</button></div></dialog>
+<script src="data.js"></script>
+<script src="sheets.js"></script>
+<script>
+{
+const D = window.DB, SHEETS = window.SHEETS || {}, PLANS = window.PLANS || {};
+const KEY = "2bl-defect-finder-v1";
+const $ = (s, r = document) => r.querySelector(s);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+// ── 상태
+const S = Object.assign({ type: "84A", dong: "", ho: "", floor: "mid", opts: {}, checks: {}, counts: {}, custom: [], filter: "all" }, JSON.parse(localStorage.getItem(KEY) || "{}"));
+const save = () => { localStorage.setItem(KEY, JSON.stringify(S)); renderStats(); };
+// ── 사진 저장소(IndexedDB)
+const idb = new Promise((res, rej) => { const r = indexedDB.open("2bl-defect-photos", 1); r.onupgradeneeded = () => r.result.createObjectStore("p"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const pPut = (id, v) => idb.then(db => new Promise((res, rej) => { const t = db.transaction("p", "readwrite"); t.objectStore("p").put(v, id); t.oncomplete = res; t.onerror = () => rej(t.error); }));
+const pGet = id => idb.then(db => new Promise(res => { const r = db.transaction("p").objectStore("p").get(id); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }));
+const pDel = id => idb.then(db => db.transaction("p", "readwrite").objectStore("p").delete(id));
+function shrink(file) { // 긴 변 1600px JPEG로 줄여 저장
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const s = Math.min(1, 1600 / Math.max(img.width, img.height)); const c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.8)); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("이미지를 읽지 못했습니다")); };
+    img.src = url;
+  });
+}
+// ── 항목 만들기
+const kindOf = k => k === "bath1" || k === "bath2" ? ["bath", k] : [k];
+function unitRooms() {
+  return D.TYPES[S.type].map(([name, kind]) => ({ name, kind, items: D.P.filter(it => it.k.some(k => kindOf(kind).includes(k)) && (!it.opt || S.opts[it.opt])) }));
+}
+const unitAll = () => ({ name: "세대 전체", kind: "unit", items: D.P.filter(it => it.k.includes("unit") && (!it.opt || S.opts[it.opt]) && !(it.i.startsWith("세대 경량칸막이") && S.floor !== "low")) });
+function commonAreas() { const m = new Map(); for (const it of D.C) { if (!m.has(it.a)) m.set(it.a, []); m.get(it.a).push(it); } return [...m].map(([name, items]) => ({ name, kind: "common", items })); }
+const keyOf = (zone, room, it) => `${zone}|${room}|${it.i}`;
+const ck = k => S.checks[k] || (S.checks[k] = { st: "", memo: "", photos: [] });
+// ── 통계
+function allKeys() {
+  const out = [];
+  for (const r of [...unitRooms(), unitAll()]) for (const it of r.items) out.push([keyOf("P", r.name, it), it, r.name, "세대"]);
+  for (const r of commonAreas()) for (const it of r.items) out.push([keyOf("C", r.name, it), it, r.name, "공용"]);
+  return out;
+}
+function renderStats() {
+  const ks = allKeys(); let done = 0, bad = 0, sev = 0;
+  for (const [k, it] of ks) { const c = S.checks[k]; if (c && c.st) done++; if (c && c.st === "bad") { bad++; if (it.s) sev++; } }
+  bad += S.custom.length;
+  const d = Math.ceil((new Date(2026, 11, 12) - new Date(new Date().toDateString())) / 864e5);
+  $("#stats").replaceChildren(
+    h("span", { class: "stat tape" }, d > 0 ? `사전점검 D-${d}` : d >= -2 ? "사전점검 기간" : "사전점검 종료"),
+    h("span", { class: "stat" }, h("b", {}, `${S.type}`), S.dong ? `${S.dong}동 ${S.ho}호` : "타입"),
+    h("span", { class: "stat" }, h("b", {}, done), `/ ${ks.length} 확인`),
+    h("span", { class: "stat bad" }, h("b", {}, bad), "하자"),
+    h("span", { class: "stat bad" }, h("b", {}, sev), "중대 후보"));
+}
+// ── 근거 보기
+function showBasis(code) {
+  const b = D.BASIS[code]; if (!b) return;
+  $("#dlgBody").replaceChildren(h("h3", {}, b.name), h("p", {}, b.text), h("p", { class: "muted" }, "출처: 국가법령정보센터 원문(2026-12-07 조회) · 모집공고·도면은 2BL 공식 자료"));
+  $("#dlg").showModal();
+}
+function showImg(src) {
+  // 크게 펼쳐서 밀어 보기(가로로 긴 도면도 폰에서 읽히게) · 누를 때마다 1배↔2.5배
+  const img = h("img", { src, alt: "확대 보기", style: "width:100%;max-width:none;display:block", onclick: () => { img.style.width = img.style.width === "100%" ? "250%" : "100%"; } });
+  $("#dlgBody").replaceChildren(h("p", { class: "muted", style: "margin:0 0 6px" }, "그림을 누르면 확대/축소, 확대 후 손가락으로 밀어 보세요"), h("div", { style: "overflow:auto;max-height:72vh;border-radius:8px;background:#fff" }, img));
+  $("#dlg").showModal();
+}
+$("#dlgClose").onclick = () => $("#dlg").close();
+// ── 항목 한 줄
+function itemRow(zone, roomName, it) {
+  const k = keyOf(zone, roomName, it), c = S.checks[k] || {};
+  const box = h("div", { class: "item", "data-st": c.st || "" });
+  const period = D.PERIOD[it.t] || "";
+  box.append(
+    h("div", { class: "ititle" }, it.i, h("span", { class: "badge" }, `${it.t}${period ? " · 담보 " + period : ""}`), it.s ? h("span", { class: "badge sev", title: "주택법 시행령 제53조의2④: 사용검사 전 조치 대상" }, "중대 후보") : null, it.opt ? h("span", { class: "badge opt" }, "옵션") : null),
+    h("div", { class: "how" }, "🔎 ", it.h),
+    h("div", { class: "crit" }, h("b", {}, "판정 "), it.c),
+    h("div", { class: "basis" }, it.b.map(code => h("button", { class: "bchip", onclick: () => showBasis(code) }, (D.BASIS[code] || { name: code }).name.replace(/\(.*$/, "")))));
+  const st = h("div", { class: "st" });
+  for (const [v, label] of [["ok", "양호"], ["bad", "하자"], ["na", "해당없음"]]) st.append(h("button", { "data-v": v, class: c.st === v ? "on" : "", onclick: () => { const cc = ck(k); cc.st = cc.st === v ? "" : v; save(); box.replaceWith(itemRow(zone, roomName, it)); refreshProgress(); } }, label));
+  box.append(st);
+  if (c.st === "bad") box.append(defectBox(ck(k)));
+  return box;
+}
+function defectBox(c) {
+  const thumbs = h("div", { class: "thumbs" });
+  const draw = () => { thumbs.replaceChildren(); c.photos.forEach(pid => pGet(pid).then(src => { if (!src) return; thumbs.append(h("div", { class: "thumb" }, h("img", { src, alt: "하자 사진", onclick: () => showImg(src) }), h("button", { "aria-label": "사진 삭제", onclick: () => { if (!confirm("사진을 지울까요?")) return; c.photos = c.photos.filter(x => x !== pid); pDel(pid); save(); draw(); } }, "×"))); })); };
+  draw();
+  const file = h("input", { type: "file", accept: "image/*", capture: "environment", multiple: true, hidden: true, onchange: async e => { for (const f of e.target.files) { try { const pid = "p" + Date.now() + Math.random().toString(36).slice(2, 6); await pPut(pid, await shrink(f)); c.photos.push(pid); } catch (err) { alert(err.message); } } save(); draw(); e.target.value = ""; } });
+  return h("div", { class: "defect" },
+    h("textarea", { placeholder: "위치·크기·내용 (예: 창 오른쪽 아래 벽지 10cm 들뜸)", oninput: e => { c.memo = e.target.value; save(); } }, c.memo || ""),
+    h("div", { class: "row", style: "margin-top:6px" }, h("button", { class: "btn sm", onclick: () => file.click() }, "📷 사진 추가"), file, h("span", { class: "muted" }, "줄자·손가락을 같이 찍으면 크기가 보입니다")),
+    thumbs);
+}
+function roomCard(zone, r) {
+  const det = h("details", { class: "card room", id: "room-" + zone + r.name, open: true });
+  const keys = r.items.map(it => keyOf(zone, r.name, it));
+  const done = keys.filter(k => S.checks[k] && S.checks[k].st).length, bad = keys.filter(k => S.checks[k] && S.checks[k].st === "bad").length;
+  det.append(h("summary", {}, h("h3", {}, r.name), h("span", { class: "prog", "data-room": zone + r.name }, `${done}/${keys.length}${bad ? ` · 하자 ${bad}` : ""}`)), h("div", { class: "bar" }, h("i", { style: `width:${keys.length ? done / keys.length * 100 : 0}%` })));
+  const cb = zone === "P" ? countsBox(r.name) : null; if (cb) det.append(cb);
+  if (zone === "P" && r.name === "세대 전체" && PLANS[S.type]) det.append(h("button", { class: "btn sm", style: "margin:6px 0", onclick: () => showImg(PLANS[S.type][0]) }, "📐 전열(콘센트) 도면 보기"));
+  const f = S.filter;
+  for (const it of r.items) {
+    const c = S.checks[keyOf(zone, r.name, it)] || {};
+    if (f === "todo" && c.st) continue; if (f === "bad" && c.st !== "bad") continue; if (f === "sev" && !it.s) continue;
+    det.append(itemRow(zone, r.name, it));
+  }
+  // 직접 추가한 하자
+  const mine = S.custom.filter(x => x.zone === zone && x.room === r.name);
+  for (const x of mine) det.append(customRow(x));
+  det.append(h("div", { class: "row", style: "margin-top:8px" }, h("button", { class: "btn sm", onclick: () => { S.custom.push({ id: "c" + Date.now(), zone, room: r.name, title: "", memo: "", photos: [] }); save(); renderZone(zone); } }, "+ 목록에 없는 하자 직접 추가")));
+  return det;
+}
+function customRow(x) {
+  return h("div", { class: "item" },
+    h("div", { class: "ititle" }, h("input", { type: "text", value: x.title, placeholder: "하자 이름 (예: 거실 천장 얼룩)", oninput: e => { x.title = e.target.value; save(); } }), h("button", { class: "btn sm", onclick: () => { if (!confirm("이 하자를 지울까요?")) return; x.photos.forEach(pDel); S.custom = S.custom.filter(y => y !== x); save(); renderZone(x.zone); } }, "삭제")),
+    defectBox(x));
+}
+// 도면 수량 대조(안티그래비티 판독값)
+function countsBox(roomName) {
+  const sh = SHEETS[S.type]; if (!sh || !sh.rooms) return null;
+  const norm = s => s.replace(/\(.*?\)/g, m => m.replace(/[()]/g, "")).replace(/[^가-힣0-9]/g, "");
+  const cntCard = (id, label, n, strict) => {
+    const v = S.counts[id] ?? "";
+    const el = h("div", { class: "cnt" + (strict && v !== "" && +v < n ? " mis" : "") }, `${label} `, h("b", {}, strict ? n + "개" : "약 " + n + "개"),
+      h("input", { type: "number", min: 0, inputmode: "numeric", placeholder: "현장에서 센 개수", value: v, oninput: e => { S.counts[id] = e.target.value; save(); if (strict) el.classList.toggle("mis", e.target.value !== "" && +e.target.value < n); } }));
+    return el;
+  };
+  if (roomName === "세대 전체") {
+    if (!sh.outletTotal) return null;
+    return h("div", {}, h("div", { class: "muted" }, `📐 도면 전열 평면도의 '대기전력자동차단콘센트 비율' 표 기준${S.type === "99B" ? " (99B 도면이 없어 99A 값)" : ""} — 현장에서 센 수가 적으면 빨간 테두리`),
+      h("div", { class: "counts" }, cntCard("total|콘센트", "세대 전체 콘센트", sh.outletTotal, true), sh.standby ? cntCard("total|대기", "대기전력자동차단 콘센트", sh.standby, true) : null));
+  }
+  const me = norm(roomName);
+  const hits = Object.entries(sh.rooms).filter(([n]) => { const x = norm(n); return x.length >= 2 && me.includes(x); });
+  if (!hits.length) return null;
+  const box = h("div", { class: "counts" });
+  for (const [, cnt] of hits) for (const [label, n] of Object.entries(cnt)) box.append(cntCard(roomName + "|" + label, "도면 " + label, n, false));
+  return h("div", {}, h("div", { class: "muted" }, "📐 실별 개수는 안티그래비티가 도면 기호를 센 참고치(오차 가능) — 합계 대조는 '세대 전체'에서"), box);
+}
+function refreshProgress() { renderStats(); }
+// ── 탭 렌더
+function filterBar(zone) {
+  const fb = h("div", { class: "filter" });
+  for (const [v, l] of [["all", "전체"], ["todo", "미확인"], ["bad", "하자만"], ["sev", "중대 후보만"]]) fb.append(h("button", { class: "chip" + (S.filter === v ? " on" : ""), onclick: () => { S.filter = v; save(); renderZone(zone); } }, l));
+  return fb;
+}
+function renderZone(zone) {
+  const sec = $(zone === "P" ? "#tab-unit" : "#tab-common");
+  const rooms = zone === "P" ? [...unitRooms(), unitAll()] : commonAreas();
+  const chips = h("div", { class: "chips" });
+  for (const r of rooms) {
+    const bad = r.items.filter(it => (S.checks[keyOf(zone, r.name, it)] || {}).st === "bad").length + S.custom.filter(x => x.zone === zone && x.room === r.name).length;
+    chips.append(h("button", { class: "chip", onclick: () => document.getElementById("room-" + zone + r.name).scrollIntoView({ behavior: "smooth" }) }, r.name, bad ? h("span", { class: "n" }, bad) : null));
+  }
+  const intro = zone === "P"
+    ? h("div", { class: "warn" }, `${S.type} 타입 · 실별로 위에서부터 차례대로 보세요. '중대 후보'는 사용검사 전 조치 대상(주택법 시행령 제53조의2)이라 먼저 확인합니다. 모든 방에서 도배·바닥·콘센트·조명·감지기는 반복 점검.`)
+    : h("div", { class: "warn" }, "공용부분은 사전방문 때 들어갈 수 있는 곳만 보고, 사진을 입주예정자협의회에 모아 주세요. 협의회가 시(사용검사권자)·품질점검단에 전달할 수 있습니다(주택법 제48조의3).");
+  sec.replaceChildren(intro, filterBar(zone), chips, ...rooms.map(r => roomCard(zone, r)));
+}
+function renderSetup() {
+  const sec = $("#tab-setup");
+  const typeSel = h("select", { onchange: e => { S.type = e.target.value; save(); renderAll(); } }, Object.keys(D.TYPES).map(t => h("option", { value: t, selected: t === S.type }, t + (t === "99B" ? " (도면 없음·99A 구성 준용)" : ""))));
+  const floor = h("select", { onchange: e => { S.floor = e.target.value; save(); renderAll(); } }, [["mid", "일반층"], ["low", "1층·필로티 상부층(완강기)"], ["top", "최상층"]].map(([v, l]) => h("option", { value: v, selected: S.floor === v }, l)));
+  const opts = h("div", { class: "grid2" }, D.OPTIONS.map(o => h("label", { class: "chk" }, h("input", { type: "checkbox", checked: !!S.opts[o.id], onchange: e => { S.opts[o.id] = e.target.checked; save(); renderZone("P"); } }), o.name)));
+  const plan = PLANS[S.type] ? h("div", { class: "card" }, h("h3", {}, `${S.type} 전열·전등 도면 (2021.03 사업계획승인)`), h("p", { class: "muted" }, "누르면 크게 보입니다. 실제 시공은 변경됐을 수 있어 참고용입니다."), ...PLANS[S.type].map(src => h("img", { class: "plan", src, alt: S.type + " 도면", onclick: () => showImg(src), style: "margin-top:8px" }))) : null;
+  sec.replaceChildren(
+    h("div", { class: "card" }, h("h3", {}, "우리 집"), h("div", { class: "grid2", style: "margin-top:10px" },
+      h("label", { class: "f" }, "타입", typeSel),
+      h("label", { class: "f" }, "동", h("input", { type: "text", inputmode: "numeric", value: S.dong, placeholder: "예: 210", oninput: e => { S.dong = e.target.value; save(); } })),
+      h("label", { class: "f" }, "호", h("input", { type: "text", inputmode: "numeric", value: S.ho, placeholder: "예: 1501", oninput: e => { S.ho = e.target.value; save(); } })),
+      h("label", { class: "f" }, "층 구분", floor))),
+    h("div", { class: "card" }, h("h3", {}, "계약한 옵션 (선택한 것만 점검 항목에 추가)"), h("div", { style: "margin-top:10px" }, opts)),
+    h("div", { class: "card" }, h("h3", {}, "점검 전에 꼭 알 것 — 모집공고에 미리 알린 사항"), h("p", { class: "muted" }, "아래는 공고에 고지돼 하자로 인정받기 어렵습니다. 대신 공고와 다르게 시공됐는지를 보세요."), h("ul", {}, D.NOTICE.map(n => h("li", {}, n)))),
+    plan,
+    h("div", { class: "card" }, h("h3", {}, "준비물"), h("p", { class: "muted" }, "마스킹테이프(하자 표시), 고무망치나 볼펜(타일 두드림), 1L 페트병(수전 토출량), 휴대폰 충전기(콘센트 확인), 줄자·수평계 앱, 손전등, 샤프심 0.3mm(균열 폭 비교), 실내화, 물티슈, 보조배터리")),
+    h("div", { class: "row no-print" }, h("button", { class: "btn pri", onclick: () => showTab("unit") }, "세대 점검 시작 →")));
+}
+function renderList() {
+  const sec = $("#tab-list");
+  const rows = [];
+  for (const [k, it, room, zone] of allKeys()) { const c = S.checks[k]; if (c && c.st === "bad") rows.push({ zone, room, title: it.i, memo: c.memo, photos: c.photos, sev: !!it.s, basis: it.b.map(b => (D.BASIS[b] || { name: b }).name).join(" / "), crit: it.c }); }
+  for (const x of S.custom) rows.push({ zone: x.zone === "P" ? "세대" : "공용", room: x.room, title: x.title || "(이름 없음)", memo: x.memo, photos: x.photos, sev: false, basis: "공동주택관리법 시행령 제37조", crit: "" });
+  rows.sort((a, b) => (a.zone === "공용") - (b.zone === "공용") || b.sev - a.sev);
+  const listCard = h("div", { class: "card" });
+  if (!rows.length) listCard.append(h("p", { class: "muted" }, "아직 '하자'로 표시한 항목이 없습니다."));
+  rows.forEach((r, i) => {
+    const th = h("div", { class: "thumbs" }); (r.photos || []).forEach(pid => pGet(pid).then(src => src && th.append(h("div", { class: "thumb" }, h("img", { src, alt: "하자 사진", onclick: () => showImg(src) })))));
+    listCard.append(h("div", { class: "list-item" }, h("div", { class: "ititle" }, `${i + 1}. ${r.title}`, r.sev ? h("span", { class: "badge sev" }, "중대 후보") : null), h("div", { class: "where" }, `${r.zone} · ${r.room}`), r.memo ? h("div", {}, r.memo) : null, h("div", { class: "muted" }, "근거: " + r.basis), th));
+  });
+  const text = () => `[2BL 사전점검 하자 목록] ${S.dong}동 ${S.ho}호 (${S.type})\n` + rows.map((r, i) => `${i + 1}. [${r.zone}·${r.room}] ${r.title}${r.sev ? " (중대)" : ""} — ${r.memo || "내용 미기재"}`).join("\n");
+  const csv = () => "﻿" + [["번호", "구분", "위치", "항목", "중대후보", "내용", "판정기준", "근거", "사진수"], ...rows.map((r, i) => [i + 1, r.zone, r.room, r.title, r.sev ? "Y" : "", r.memo || "", r.crit, r.basis, (r.photos || []).length])].map(a => a.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+  const dl = (name, blob) => { const a = h("a", { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); };
+  const tag = `${S.dong || "동"}동${S.ho || "호"}호`;
+  sec.replaceChildren(
+    h("div", { id: "printHead" }, h("h2", {}, `2BL 사전점검 하자 목록 — ${S.dong}동 ${S.ho}호 (${S.type})`), h("p", {}, `작성일 ${new Date().toLocaleDateString("ko-KR")} · 총 ${rows.length}건`)),
+    h("div", { class: "row no-print", style: "margin-bottom:12px" },
+      h("button", { class: "btn pri", onclick: () => navigator.clipboard.writeText(text()).then(() => alert("복사했습니다. 카톡·문자에 붙여넣으세요."), () => prompt("아래 글을 복사하세요", text())) }, "글로 복사"),
+      h("button", { class: "btn", onclick: () => dl(`2BL_하자목록_${tag}.csv`, new Blob([csv()], { type: "text/csv" })) }, "CSV(엑셀)"),
+      h("button", { class: "btn", onclick: () => print() }, "인쇄·PDF"),
+      h("button", { class: "btn", onclick: async () => { const out = { ...S, photoData: {} }; for (const r of rows) for (const pid of r.photos || []) out.photoData[pid] = await pGet(pid); dl(`2BL_하자기록_${tag}.json`, new Blob([JSON.stringify(out)], { type: "application/json" })); } }, "백업 저장"),
+      h("label", { class: "btn", style: "display:inline-flex;align-items:center" }, "백업 불러오기", h("input", { type: "file", accept: "application/json", hidden: true, onchange: async e => { try { const o = JSON.parse(await e.target.files[0].text()); for (const [pid, v] of Object.entries(o.photoData || {})) if (v) await pPut(pid, v); delete o.photoData; Object.assign(S, o); save(); renderAll(); alert("불러왔습니다."); } catch { alert("백업 파일을 읽지 못했습니다."); } } }))),
+    h("div", { class: "warn no-print" }, "접수 요령: 하자마다 마스킹테이프를 붙이고 사진을 찍은 뒤, 현장 하자접수(채들 앱/접수처)에 그대로 옮기세요. 사업주체는 사전방문 종료일부터 7일 이내 조치계획을 시에 내고 입주예정자에게 알려야 합니다."),
+    listCard,
+    h("div", { class: "row no-print" }, h("button", { class: "btn", onclick: () => { if (!confirm("모든 점검 기록과 사진을 지울까요? 되돌릴 수 없습니다.")) return; indexedDB.deleteDatabase("2bl-defect-photos"); localStorage.removeItem(KEY); location.reload(); } }, "전체 초기화")));
+}
+function renderLaw() {
+  const sec = $("#tab-law");
+  const periods = [["2년", "도배·도장·타일·바닥(수장)·미장·실내 석공사·옥내가구·주방기구·가전"], ["3년", "창호·급배수·위생·난방·환기·냉방·가스·전기·조명·승강기·통신·홈네트워크·소방·단열·조경·잡공사(우편함·난간 등)"], ["5년", "대지조성(토공·옹벽·배수·포장)·철근콘크리트·철골·조적·지붕·방수"], ["10년", "내력구조부(기둥·내력벽·보·바닥 등 주요구조부)"]];
+  sec.replaceChildren(
+    h("div", { class: "card" }, h("h3", {}, "일정과 조치 기한"), h("ul", { class: "tl", style: "margin-top:8px" },
+      h("li", {}, h("b", {}, "12.12~14"), h("span", {}, "입주자 사전방문(홀수동 12/12, 짝수동 12/13, 12/14 미방문 세대) — 하자 조치 요청(주택법 제48조의2②)")),
+      h("li", {}, h("b", {}, "~12.21"), h("span", {}, "사업주체 조치계획을 시에 제출하고 입주예정자에게 문서로 통보(종료일+7일, 시행령 제53조의2③)")),
+      h("li", {}, h("b", {}, "사용검사 전"), h("span", {}, "중대한 하자 조치 완료(2027.4.30 사용검사 예정) · 시·도 품질점검단 점검 가능(제48조의3)")),
+      h("li", {}, h("b", {}, "입주 전"), h("span", {}, "그 밖의 전유부분 하자는 인도 전 조치. 공용부분 일반 하자는 사용검사 전")),
+      h("li", {}, h("b", {}, "입주 후"), h("span", {}, "하자담보책임기간 안에 관리주체·입주자대표회의를 통해 하자보수 청구, 분쟁 시 하자심사·분쟁조정위원회")))),
+    h("div", { class: "card" }, h("h3", {}, "하자담보책임기간(공동주택관리법 시행령 별표4)"), h("table", { style: "margin-top:8px" }, h("tr", {}, h("th", {}, "기간"), h("th", {}, "공종")), periods.map(([p, t]) => h("tr", {}, h("td", {}, p), h("td", {}, t))))),
+    h("div", { class: "card" }, h("h3", {}, "실제로 많이 나오는 하자 (하자심사·분쟁조정위원회 판정)"),
+      h("table", { style: "margin-top:8px" }, h("tr", {}, h("th", {}, "유형"), h("th", {}, "비율"), h("th", {}, "이 앱에서 볼 곳")),
+        [["기능 불량", "15.1%", "콘센트·조명·수전·창호·문·월패드 작동"], ["들뜸·탈락", "13.6%", "도배·타일 두드림·마루·걸레받이"], ["균열", "11%", "벽·천장·주차장 균열 폭"], ["결로", "9.8%", "외벽 모서리·창 주변·실외기실 문"], ["누수", "7.1%", "욕실 천장 점검구·싱크 하부·발코니 드레인"], ["오염·변색", "6.6%", "도장·석재·실리콘"]].map(r => h("tr", {}, r.map(v => h("td", {}, v))))),
+      h("p", { class: "muted" }, "2020년~2025년 8월 하자판정 8,103건 기준(헤럴드경제 2025.10.19 보도, 국토교통부 하심위 자료). 2021년~2026년 2월 기준으로는 기능불량 18%, 들뜸·탈락 15.1%, 균열 11.1%(한국경제 2026.3.28).")),
+    h("div", { class: "card" }, h("h3", {}, "'중대 후보' 표시의 뜻"), h("p", {}, D.BASIS["주택령53의2"].text), h("p", { class: "muted" }, "최종 인정은 사용검사권자(천안시)가 합니다. 이 앱의 표시는 해당 범주에 드는 항목이라는 뜻입니다.")),
+    h("div", { class: "card" }, h("h3", {}, "판단 기준이 되는 도서"), h("p", {}, D.BASIS["판정4"].text), h("p", {}, D.BASIS["판정5"].text), h("p", { class: "muted" }, D.BASIS["도면"].text)),
+    h("div", { class: "card" }, h("h3", {}, "이 앱이 쓴 근거 전체"), h("table", {}, Object.entries(D.BASIS).map(([k, b]) => h("tr", {}, h("td", { style: "width:38%" }, h("b", {}, b.name)), h("td", {}, b.text))))));
+}
+function showTab(t) {
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== "tab-" + t);
+  if (t === "list") renderList();
+  if (t === "unit") renderZone("P");
+  if (t === "common") renderZone("C");
+  scrollTo(0, 0);
+}
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+function renderAll() { renderStats(); renderSetup(); renderZone("P"); renderZone("C"); renderLaw(); }
+renderAll();
+}
+</script>
+</body>
+</html>
