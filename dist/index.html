@@ -773,16 +773,29 @@ function linkTerms(text) {
   return out;
 }
 function imgSearch(term) { const g = GL[term] || {}; return "https://search.naver.com/search.naver?where=image&query=" + encodeURIComponent(g.q || term + " 아파트"); }
+// 사진 검색은 항상 새 창 — 점검 화면이 바뀌지 않게(카톡 등 인앱 브라우저는 target=_blank를 무시하기도 해서 직접 연다)
+function openNew(e) {
+  e.preventDefault();
+  savePos();
+  const w = window.open(e.currentTarget.href, "_blank");
+  if (w) { try { w.opener = null; } catch {} }
+  else alert("새 창이 막혀 있습니다. 링크를 길게 눌러 '새 탭에서 열기'를 골라 주세요.");
+}
+const photoLink = (term, label, cls) => h("a", { href: imgSearch(term), target: "_blank", rel: "noopener", class: cls, onclick: openNew }, label);
+// 보던 탭·스크롤 위치 기억(혹시 화면이 바뀌어도 돌아오면 그 자리로)
+function savePos() { const t = document.querySelector(".tab.on"); localStorage.setItem(KEY + "-pos", JSON.stringify({ tab: t ? t.dataset.tab : "setup", y: scrollY, at: Date.now() })); }
+addEventListener("pagehide", savePos);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") savePos(); });
 function showTerm(term) {
   const g = GL[term]; if (!g) return;
   $("#dlgBody").replaceChildren(h("h3", {}, "📖 " + term), h("p", {}, g.d),
-    h("p", {}, h("a", { href: imgSearch(term), target: "_blank", rel: "noopener", class: "btn sm" }, "📷 사진으로 보기 (네이버 이미지)")),
-    h("p", { class: "muted" }, "사진은 인터넷 검색 결과라 우리 단지 제품과 다를 수 있습니다. 인터넷이 안 되면 위 설명만 보세요."));
+    h("p", {}, photoLink(term, "📷 사진으로 보기 (새 창)", "btn sm")),
+    h("p", { class: "muted" }, "새 창으로 열리니 다 본 뒤 그 창만 닫으면 점검하던 화면 그대로입니다. 사진은 인터넷 검색 결과라 우리 단지 제품과 다를 수 있습니다. 인터넷이 안 되면 위 설명만 보세요."));
   $("#dlg").showModal();
 }
 function glossaryCard() {
   const list = h("div", {});
-  const draw = q => list.replaceChildren(...Object.entries(GL).filter(([k, g]) => !q || k.includes(q) || g.d.includes(q)).map(([k, g]) => h("div", { class: "gl" }, h("b", {}, k), " — ", g.d, " ", h("a", { href: imgSearch(k), target: "_blank", rel: "noopener" }, "📷"))));
+  const draw = q => list.replaceChildren(...Object.entries(GL).filter(([k, g]) => !q || k.includes(q) || g.d.includes(q)).map(([k, g]) => h("div", { class: "gl" }, h("b", {}, k), " — ", g.d, " ", photoLink(k, "📷"))));
   draw("");
   return h("div", { class: "card", id: "glossary" }, h("h3", {}, `📖 용어 사전 (${Object.keys(GL).length}개)`), h("p", { class: "muted" }, "점검 항목 글에서 점선 밑줄 친 말을 누르면 바로 뜻이 뜹니다. 📷를 누르면 사진 검색."),
     h("input", { type: "search", placeholder: "찾을 말 (예: 걸레받이, 트랩)", oninput: e => draw(e.target.value.trim()), style: "width:100%;margin:8px 0" }), list);
@@ -967,6 +980,8 @@ function showTab(t) {
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => showTab(b.dataset.tab));
 function renderAll() { renderStats(); renderSetup(); renderZone("P"); renderZone("C"); renderLaw(); }
 renderAll();
+// 30분 안에 돌아왔으면 보던 탭·위치로
+try { const p = JSON.parse(localStorage.getItem(KEY + "-pos") || "null"); if (p && Date.now() - p.at < 30 * 60 * 1000 && p.tab && p.tab !== "setup") { showTab(p.tab); requestAnimationFrame(() => scrollTo(0, p.y)); } } catch {}
 }
 </script>
 </body>
