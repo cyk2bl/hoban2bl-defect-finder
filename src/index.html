@@ -371,7 +371,6 @@ function renderSetup() {
       h("label", { class: "f" }, "동", h("input", { type: "text", inputmode: "numeric", value: S.dong, placeholder: "예: 210", oninput: e => { S.dong = e.target.value; save(); } })),
       h("label", { class: "f" }, "호", h("input", { type: "text", inputmode: "numeric", value: S.ho, placeholder: "예: 1501", oninput: e => { S.ho = e.target.value; save(); } })),
       h("label", { class: "f" }, "층 구분", floor))),
-    dropCard(),
     h("div", { class: "card" }, h("h3", {}, "계약한 옵션 (선택한 것만 점검 항목에 추가)"), h("div", { style: "margin-top:10px" }, opts)),
     h("div", { class: "card" }, h("h3", {}, "점검 전에 꼭 알 것 — 모집공고에 미리 알린 사항"), h("p", { class: "muted" }, "아래는 공고에 고지돼 하자로 인정받기 어렵습니다. 대신 공고와 다르게 시공됐는지를 보세요."), h("ul", {}, D.NOTICE.map(n => h("li", {}, linkTerms(n))))),
     h("div", { class: "warn" }, "📖 처음 보는 말은 점선 밑줄을 눌러 보세요 — 뜻과 사진 검색이 뜹니다. 전체 목록은 ⑤ 근거·제도 탭의 '용어 사전'."),
@@ -473,18 +472,18 @@ function sendCard(allRows) {
     const hasAddr = !!(S.dong && S.ho), drop = S.drop && DROP_RE.test(S.drop.url || "");
     const status = h("p", { class: "muted", "aria-live": "polite" }, S.sentAt ? `마지막으로 보낸 때: ${new Date(S.sentAt).toLocaleString("ko-KR")}` : "");
     const driveBtn = h("button", { class: "btn pri", disabled: hasAddr && S.consent && rows.length && drop ? null : true, onclick: () => sendDrive(rows, status, driveBtn) }, "☁️ 입예협 구글 드라이브로 보내기");
-    card.replaceChildren(
+    card.replaceChildren(...[
       h("h3", {}, "📤 입예협에 보내기"),
       h("p", { class: "muted" }, "하자 목록과 사진을 보고서 파일 하나로 묶어 보냅니다. 받는 쪽은 파일 하나만 열면 사진까지 다 보입니다."),
       h("div", { class: "row", style: "margin:8px 0" }, ...[["all", "전체(세대+공용)"], ["common", "공용부분만"]].map(([v, l]) => h("button", { class: "chip" + (scope === v ? " on" : ""), onclick: () => { S.sendScope = v; save(); draw(); } }, l))),
       h("p", { style: "margin:4px 0" }, h("b", {}, `${S.dong || "?"}동 ${S.ho || "?"}호`), ` · 하자 ${rows.length}건 · 사진 ${nPhotos}장`),
       hasAddr ? null : h("div", { class: "warn" }, "① 세대 설정에서 동·호를 먼저 적어 주세요 — 입예협이 동·호별로 정리합니다."),
       h("label", { class: "chk", style: "margin:8px 0" }, h("input", { type: "checkbox", checked: !!S.consent, onchange: e => { S.consent = e.target.checked; save(); draw(); } }), "동·호수와 하자 사진을 입예협에 보내는 데 동의합니다"),
-      h("div", { class: "row" }, driveBtn,
-        h("button", { class: "btn", disabled: S.consent && rows.length ? null : true, onclick: () => shareFiles(rows) }, "💬 카톡·메일로 보내기")),
-      h("p", { class: "muted", style: "margin-top:8px" }, drop ? "☁️ 받는 곳: 입예협 접수함(설정됨) — 드라이브에 '동/동·호' 폴더로 자동 정리됩니다." : "☁️ 구글 드라이브 보내기는 입예협이 '접수함'을 만들어 공지 링크를 돌리면 켜집니다(그 링크로 앱을 열면 자동 설정)."),
-      h("p", { class: "muted" }, "💬 카톡·메일: 폰 공유창이 뜨면 입예협 담당자 1:1 채팅·카카오톡 채널·메일을 고르세요(오픈채팅방 말고)."),
-      status);
+      h("div", { class: "row" }, drop ? driveBtn : null,
+        h("button", { class: drop ? "btn" : "btn pri", disabled: S.consent && rows.length ? null : true, onclick: () => shareFiles(rows) }, "💬 카톡·메일로 보내기")),
+      drop ? h("p", { class: "muted", style: "margin-top:8px" }, "☁️ 받는 곳: 입예협 접수함(설정됨) — 드라이브에 '동/동·호' 폴더로 자동 정리됩니다.") : null,
+      h("p", { class: "muted", style: "margin-top:8px" }, "💬 폰 공유창이 뜨면 입예협 담당자 1:1 채팅·카카오톡 채널·메일을 고르세요(오픈채팅방 말고). 보고서 파일 하나에 사진이 다 들어 있습니다."),
+      status].filter(Boolean));
   };
   draw();
   return card;
