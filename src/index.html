@@ -62,6 +62,10 @@ textarea{min-height:70px;resize:vertical}
 .tip{color:#f5c76b}
 .crit b{color:var(--text);font-weight:600}
 .basis{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.term{border-bottom:1px dashed var(--primary);cursor:help;text-decoration:none}
+.term:active,.term:focus{background:rgba(255,255,255,.08);outline:none}
+.gl{padding:7px 0;border-bottom:1px solid var(--border);font-size:14px;line-height:1.5}
+.gl a{text-decoration:none;margin-left:2px}
 .bchip{font-size:12px;padding:3px 8px;border-radius:6px;border:1px dashed var(--border);background:none;color:var(--primary);cursor:pointer}
 .st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;max-width:420px}
 .st button{min-height:44px;border-radius:8px;border:1px solid var(--border);background:var(--sub);cursor:pointer;font-weight:700;color:var(--muted)}
@@ -125,6 +129,7 @@ footer{color:var(--muted);font-size:13px;padding:24px 0;text-align:center}
 </main>
 <footer class="wrap">비공식 입주예정자용 도구 · 기록과 사진은 이 기기 브라우저에만 저장되며 어디로도 전송되지 않습니다 · 공식 접수는 시행사 안내를 따르세요</footer>
 <dialog id="dlg"><div id="dlgBody"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="dlgClose">닫기</button></div></dialog>
+<script src="glossary.js"></script>
 <script src="extra.js"></script>
 <script src="data.js"></script>
 <script src="sheets.js"></script>
@@ -195,6 +200,35 @@ function showBasis(code) {
   $("#dlgBody").replaceChildren(h("h3", {}, b.name), h("p", {}, b.text), h("p", { class: "muted" }, "출처: 국가법령정보센터 원문(2026-12-07 조회) · 모집공고·도면은 2BL 공식 자료"));
   $("#dlg").showModal();
 }
+// ── 용어 풀이(본문의 어려운 말에 점선 밑줄 → 누르면 쉬운 설명 + 사진 검색)
+const GL = window.GLOSSARY || {};
+const GLRE = new RegExp(Object.keys(GL).sort((a, b) => b.length - a.length).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
+function linkTerms(text) {
+  if (!text || !Object.keys(GL).length) return text;
+  const out = [], seen = new Set(); let last = 0;
+  text.replace(GLRE, (m, off) => {
+    if (seen.has(m)) return m; seen.add(m);
+    out.push(text.slice(last, off), h("span", { class: "term", role: "button", tabindex: 0, onclick: e => { e.stopPropagation(); showTerm(m); } }, m));
+    last = off + m.length; return m;
+  });
+  out.push(text.slice(last));
+  return out;
+}
+function imgSearch(term) { const g = GL[term] || {}; return "https://search.naver.com/search.naver?where=image&query=" + encodeURIComponent(g.q || term + " 아파트"); }
+function showTerm(term) {
+  const g = GL[term]; if (!g) return;
+  $("#dlgBody").replaceChildren(h("h3", {}, "📖 " + term), h("p", {}, g.d),
+    h("p", {}, h("a", { href: imgSearch(term), target: "_blank", rel: "noopener", class: "btn sm" }, "📷 사진으로 보기 (네이버 이미지)")),
+    h("p", { class: "muted" }, "사진은 인터넷 검색 결과라 우리 단지 제품과 다를 수 있습니다. 인터넷이 안 되면 위 설명만 보세요."));
+  $("#dlg").showModal();
+}
+function glossaryCard() {
+  const list = h("div", {});
+  const draw = q => list.replaceChildren(...Object.entries(GL).filter(([k, g]) => !q || k.includes(q) || g.d.includes(q)).map(([k, g]) => h("div", { class: "gl" }, h("b", {}, k), " — ", g.d, " ", h("a", { href: imgSearch(k), target: "_blank", rel: "noopener" }, "📷"))));
+  draw("");
+  return h("div", { class: "card", id: "glossary" }, h("h3", {}, `📖 용어 사전 (${Object.keys(GL).length}개)`), h("p", { class: "muted" }, "점검 항목 글에서 점선 밑줄 친 말을 누르면 바로 뜻이 뜹니다. 📷를 누르면 사진 검색."),
+    h("input", { type: "search", placeholder: "찾을 말 (예: 걸레받이, 트랩)", oninput: e => draw(e.target.value.trim()), style: "width:100%;margin:8px 0" }), list);
+}
 function showImg(src) {
   // 크게 펼쳐서 밀어 보기(가로로 긴 도면도 폰에서 읽히게) · 누를 때마다 1배↔2.5배
   const img = h("img", { src, alt: "확대 보기", style: "width:100%;max-width:none;display:block", onclick: () => { img.style.width = img.style.width === "100%" ? "250%" : "100%"; } });
@@ -208,11 +242,11 @@ function itemRow(zone, roomName, it) {
   const box = h("div", { class: "item", "data-st": c.st || "" });
   const period = D.PERIOD[it.t] || "";
   box.append(
-    h("div", { class: "ititle" }, it.i, h("span", { class: "badge" }, `${it.t}${period ? " · 담보 " + period : ""}`), it.s ? h("span", { class: "badge sev", title: "주택법 시행령 제53조의2④: 사용검사 전 조치 대상" }, "중대 후보") : null, it.opt ? h("span", { class: "badge opt" }, "옵션") : null),
-    h("div", { class: "how" }, "🔎 ", it.h),
-    ...(it.m ? [h("div", { class: "how tip" }, /^입주 선배/.test(it.m) ? "💡 " : "💡 놓치기 쉬운 곳: ", it.m)] : []),
-    h("div", { class: "crit" }, h("b", {}, "판정 "), it.c),
-    h("div", { class: "crit" }, h("b", {}, "🔧 고치는 방법 "), it.r.map(code => D.REPAIR[code].text).join(" / ")),
+    h("div", { class: "ititle" }, linkTerms(it.i), h("span", { class: "badge" }, `${it.t}${period ? " · 담보 " + period : ""}`), it.s ? h("span", { class: "badge sev", title: "주택법 시행령 제53조의2④: 사용검사 전 조치 대상" }, "중대 후보") : null, it.opt ? h("span", { class: "badge opt" }, "옵션") : null),
+    h("div", { class: "how" }, "🔎 ", linkTerms(it.h)),
+    ...(it.m ? [h("div", { class: "how tip" }, /^입주 선배/.test(it.m) ? "💡 " : "💡 놓치기 쉬운 곳: ", linkTerms(it.m))] : []),
+    h("div", { class: "crit" }, h("b", {}, "판정 "), linkTerms(it.c)),
+    h("div", { class: "crit" }, h("b", {}, "🔧 고치는 방법 "), linkTerms(it.r.map(code => D.REPAIR[code].text).join(" / "))),
     h("div", { class: "basis" }, it.b.concat(it.r).map(code => h("button", { class: "bchip", onclick: () => showBasis(code) }, (D.BASIS[code] || D.REPAIR[code] || { name: code }).name.replace(/\(.*$/, "")))));
   const st = h("div", { class: "st" });
   for (const [v, label] of [["ok", "양호"], ["bad", "하자"], ["na", "해당없음"]]) st.append(h("button", { "data-v": v, class: c.st === v ? "on" : "", onclick: () => { const cc = ck(k); cc.st = cc.st === v ? "" : v; save(); box.replaceWith(itemRow(zone, roomName, it)); refreshProgress(); } }, label));
@@ -309,7 +343,8 @@ function renderSetup() {
       h("label", { class: "f" }, "호", h("input", { type: "text", inputmode: "numeric", value: S.ho, placeholder: "예: 1501", oninput: e => { S.ho = e.target.value; save(); } })),
       h("label", { class: "f" }, "층 구분", floor))),
     h("div", { class: "card" }, h("h3", {}, "계약한 옵션 (선택한 것만 점검 항목에 추가)"), h("div", { style: "margin-top:10px" }, opts)),
-    h("div", { class: "card" }, h("h3", {}, "점검 전에 꼭 알 것 — 모집공고에 미리 알린 사항"), h("p", { class: "muted" }, "아래는 공고에 고지돼 하자로 인정받기 어렵습니다. 대신 공고와 다르게 시공됐는지를 보세요."), h("ul", {}, D.NOTICE.map(n => h("li", {}, n)))),
+    h("div", { class: "card" }, h("h3", {}, "점검 전에 꼭 알 것 — 모집공고에 미리 알린 사항"), h("p", { class: "muted" }, "아래는 공고에 고지돼 하자로 인정받기 어렵습니다. 대신 공고와 다르게 시공됐는지를 보세요."), h("ul", {}, D.NOTICE.map(n => h("li", {}, linkTerms(n))))),
+    h("div", { class: "warn" }, "📖 처음 보는 말은 점선 밑줄을 눌러 보세요 — 뜻과 사진 검색이 뜹니다. 전체 목록은 ⑤ 근거·제도 탭의 '용어 사전'."),
     plan,
     h("div", { class: "card" }, h("h3", {}, "준비물"), h("p", { class: "muted" }, "마스킹테이프(하자 표시), 고무망치나 볼펜(타일 두드림), 1L 페트병(수전 토출량), 휴대폰 충전기(콘센트 확인), 줄자·수평계 앱, 손전등, 샤프심 0.3mm(균열 폭 비교), 실내화, 물티슈, 보조배터리")),
     h("div", { class: "row no-print" }, h("button", { class: "btn pri", onclick: () => showTab("unit") }, "세대 점검 시작 →")));
@@ -359,6 +394,7 @@ function renderLaw() {
       h("p", { class: "muted" }, "2020년~2025년 8월 하자판정 8,103건 기준(헤럴드경제 2025.10.19 보도, 국토교통부 하심위 자료). 2021년~2026년 2월 기준으로는 기능불량 18%, 들뜸·탈락 15.1%, 균열 11.1%(한국경제 2026.3.28).")),
     h("div", { class: "card" }, h("h3", {}, "'중대 후보' 표시의 뜻"), h("p", {}, D.BASIS["주택령53의2"].text), h("p", { class: "muted" }, "최종 인정은 사용검사권자(천안시)가 합니다. 이 앱의 표시는 해당 범주에 드는 항목이라는 뜻입니다.")),
     h("div", { class: "card" }, h("h3", {}, "판단 기준이 되는 도서"), h("p", {}, D.BASIS["판정4"].text), h("p", {}, D.BASIS["판정5"].text), h("p", { class: "muted" }, D.BASIS["도면"].text)),
+    glossaryCard(),
     h("div", { class: "card" }, h("h3", {}, "하자로 인정되면 어떻게 고치나 — 국토부 하자판정기준 제87~126조"), h("p", { class: "muted" }, "「공동주택 하자의 조사, 보수비용 산정 및 하자판정기준」(국토교통부 고시) 제4장. 하자심사·분쟁조정위원회가 보수 방법과 비용을 정할 때 쓰는 기준입니다. 사전점검 접수 때 '이 기준대로 고쳐 달라'고 함께 적으면 땜질 보수를 막는 데 도움이 됩니다."), h("table", { style: "margin-top:8px" }, Object.values(D.REPAIR).map(b => h("tr", {}, h("td", { style: "width:38%" }, h("b", {}, b.name.replace(/^하자판정기준 /, ""))), h("td", {}, b.text))))),
     h("div", { class: "card" }, h("h3", {}, "이 앱이 쓴 근거 전체"), h("table", {}, Object.entries(D.BASIS).map(([k, b]) => h("tr", {}, h("td", { style: "width:38%" }, h("b", {}, b.name)), h("td", {}, b.text))))));
 }
