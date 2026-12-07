@@ -59,6 +59,7 @@ textarea{min-height:70px;resize:vertical}
 .badge.opt{background:var(--pweak);color:var(--primary)}
 .how{margin:6px 0 2px;font-size:14px}
 .crit{font-size:14px;color:var(--muted)}
+.tip{color:#f5c76b}
 .crit b{color:var(--text);font-weight:600}
 .basis{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .bchip{font-size:12px;padding:3px 8px;border-radius:6px;border:1px dashed var(--border);background:none;color:var(--primary);cursor:pointer}
@@ -124,6 +125,7 @@ footer{color:var(--muted);font-size:13px;padding:24px 0;text-align:center}
 </main>
 <footer class="wrap">비공식 입주예정자용 도구 · 기록과 사진은 이 기기 브라우저에만 저장되며 어디로도 전송되지 않습니다 · 공식 접수는 시행사 안내를 따르세요</footer>
 <dialog id="dlg"><div id="dlgBody"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="dlgClose">닫기</button></div></dialog>
+<script src="extra.js"></script>
 <script src="data.js"></script>
 <script src="sheets.js"></script>
 <script>
@@ -189,7 +191,7 @@ function renderStats() {
 }
 // ── 근거 보기
 function showBasis(code) {
-  const b = D.BASIS[code]; if (!b) return;
+  const b = D.BASIS[code] || D.REPAIR[code]; if (!b) return;
   $("#dlgBody").replaceChildren(h("h3", {}, b.name), h("p", {}, b.text), h("p", { class: "muted" }, "출처: 국가법령정보센터 원문(2026-12-07 조회) · 모집공고·도면은 2BL 공식 자료"));
   $("#dlg").showModal();
 }
@@ -208,8 +210,10 @@ function itemRow(zone, roomName, it) {
   box.append(
     h("div", { class: "ititle" }, it.i, h("span", { class: "badge" }, `${it.t}${period ? " · 담보 " + period : ""}`), it.s ? h("span", { class: "badge sev", title: "주택법 시행령 제53조의2④: 사용검사 전 조치 대상" }, "중대 후보") : null, it.opt ? h("span", { class: "badge opt" }, "옵션") : null),
     h("div", { class: "how" }, "🔎 ", it.h),
+    ...(it.m ? [h("div", { class: "how tip" }, /^입주 선배/.test(it.m) ? "💡 " : "💡 놓치기 쉬운 곳: ", it.m)] : []),
     h("div", { class: "crit" }, h("b", {}, "판정 "), it.c),
-    h("div", { class: "basis" }, it.b.map(code => h("button", { class: "bchip", onclick: () => showBasis(code) }, (D.BASIS[code] || { name: code }).name.replace(/\(.*$/, "")))));
+    h("div", { class: "crit" }, h("b", {}, "🔧 고치는 방법 "), it.r.map(code => D.REPAIR[code].text).join(" / ")),
+    h("div", { class: "basis" }, it.b.concat(it.r).map(code => h("button", { class: "bchip", onclick: () => showBasis(code) }, (D.BASIS[code] || D.REPAIR[code] || { name: code }).name.replace(/\(.*$/, "")))));
   const st = h("div", { class: "st" });
   for (const [v, label] of [["ok", "양호"], ["bad", "하자"], ["na", "해당없음"]]) st.append(h("button", { "data-v": v, class: c.st === v ? "on" : "", onclick: () => { const cc = ck(k); cc.st = cc.st === v ? "" : v; save(); box.replaceWith(itemRow(zone, roomName, it)); refreshProgress(); } }, label));
   box.append(st);
@@ -313,17 +317,17 @@ function renderSetup() {
 function renderList() {
   const sec = $("#tab-list");
   const rows = [];
-  for (const [k, it, room, zone] of allKeys()) { const c = S.checks[k]; if (c && c.st === "bad") rows.push({ zone, room, title: it.i, memo: c.memo, photos: c.photos, sev: !!it.s, basis: it.b.map(b => (D.BASIS[b] || { name: b }).name).join(" / "), crit: it.c }); }
-  for (const x of S.custom) rows.push({ zone: x.zone === "P" ? "세대" : "공용", room: x.room, title: x.title || "(이름 없음)", memo: x.memo, photos: x.photos, sev: false, basis: "공동주택관리법 시행령 제37조", crit: "" });
+  for (const [k, it, room, zone] of allKeys()) { const c = S.checks[k]; if (c && c.st === "bad") rows.push({ zone, room, title: it.i, memo: c.memo, photos: c.photos, sev: !!it.s, basis: it.b.map(b => (D.BASIS[b] || { name: b }).name).join(" / "), crit: it.c, fix: it.r.map(code => D.REPAIR[code].name.replace(/^하자판정기준 /, "") + " " + D.REPAIR[code].text).join(" / ") }); }
+  for (const x of S.custom) rows.push({ zone: x.zone === "P" ? "세대" : "공용", room: x.room, title: x.title || "(이름 없음)", memo: x.memo, photos: x.photos, sev: false, basis: "공동주택관리법 시행령 제37조", crit: "", fix: "" });
   rows.sort((a, b) => (a.zone === "공용") - (b.zone === "공용") || b.sev - a.sev);
   const listCard = h("div", { class: "card" });
   if (!rows.length) listCard.append(h("p", { class: "muted" }, "아직 '하자'로 표시한 항목이 없습니다."));
   rows.forEach((r, i) => {
     const th = h("div", { class: "thumbs" }); (r.photos || []).forEach(pid => pGet(pid).then(src => src && th.append(h("div", { class: "thumb" }, h("img", { src, alt: "하자 사진", onclick: () => showImg(src) })))));
-    listCard.append(h("div", { class: "list-item" }, h("div", { class: "ititle" }, `${i + 1}. ${r.title}`, r.sev ? h("span", { class: "badge sev" }, "중대 후보") : null), h("div", { class: "where" }, `${r.zone} · ${r.room}`), r.memo ? h("div", {}, r.memo) : null, h("div", { class: "muted" }, "근거: " + r.basis), th));
+    listCard.append(h("div", { class: "list-item" }, h("div", { class: "ititle" }, `${i + 1}. ${r.title}`, r.sev ? h("span", { class: "badge sev" }, "중대 후보") : null), h("div", { class: "where" }, `${r.zone} · ${r.room}`), r.memo ? h("div", {}, r.memo) : null, h("div", { class: "muted" }, "근거: " + r.basis), r.fix ? h("div", { class: "muted" }, "🔧 고치는 방법: " + r.fix) : null, th));
   });
   const text = () => `[2BL 사전점검 하자 목록] ${S.dong}동 ${S.ho}호 (${S.type})\n` + rows.map((r, i) => `${i + 1}. [${r.zone}·${r.room}] ${r.title}${r.sev ? " (중대)" : ""} — ${r.memo || "내용 미기재"}`).join("\n");
-  const csv = () => "﻿" + [["번호", "구분", "위치", "항목", "중대후보", "내용", "판정기준", "근거", "사진수"], ...rows.map((r, i) => [i + 1, r.zone, r.room, r.title, r.sev ? "Y" : "", r.memo || "", r.crit, r.basis, (r.photos || []).length])].map(a => a.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+  const csv = () => "﻿" + [["번호", "구분", "위치", "항목", "중대후보", "내용", "판정기준", "근거", "보수방법(하자판정기준)", "사진수"], ...rows.map((r, i) => [i + 1, r.zone, r.room, r.title, r.sev ? "Y" : "", r.memo || "", r.crit, r.basis, r.fix, (r.photos || []).length])].map(a => a.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
   const dl = (name, blob) => { const a = h("a", { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); };
   const tag = `${S.dong || "동"}동${S.ho || "호"}호`;
   sec.replaceChildren(
@@ -355,6 +359,7 @@ function renderLaw() {
       h("p", { class: "muted" }, "2020년~2025년 8월 하자판정 8,103건 기준(헤럴드경제 2025.10.19 보도, 국토교통부 하심위 자료). 2021년~2026년 2월 기준으로는 기능불량 18%, 들뜸·탈락 15.1%, 균열 11.1%(한국경제 2026.3.28).")),
     h("div", { class: "card" }, h("h3", {}, "'중대 후보' 표시의 뜻"), h("p", {}, D.BASIS["주택령53의2"].text), h("p", { class: "muted" }, "최종 인정은 사용검사권자(천안시)가 합니다. 이 앱의 표시는 해당 범주에 드는 항목이라는 뜻입니다.")),
     h("div", { class: "card" }, h("h3", {}, "판단 기준이 되는 도서"), h("p", {}, D.BASIS["판정4"].text), h("p", {}, D.BASIS["판정5"].text), h("p", { class: "muted" }, D.BASIS["도면"].text)),
+    h("div", { class: "card" }, h("h3", {}, "하자로 인정되면 어떻게 고치나 — 국토부 하자판정기준 제87~126조"), h("p", { class: "muted" }, "「공동주택 하자의 조사, 보수비용 산정 및 하자판정기준」(국토교통부 고시) 제4장. 하자심사·분쟁조정위원회가 보수 방법과 비용을 정할 때 쓰는 기준입니다. 사전점검 접수 때 '이 기준대로 고쳐 달라'고 함께 적으면 땜질 보수를 막는 데 도움이 됩니다."), h("table", { style: "margin-top:8px" }, Object.values(D.REPAIR).map(b => h("tr", {}, h("td", { style: "width:38%" }, h("b", {}, b.name.replace(/^하자판정기준 /, ""))), h("td", {}, b.text))))),
     h("div", { class: "card" }, h("h3", {}, "이 앱이 쓴 근거 전체"), h("table", {}, Object.entries(D.BASIS).map(([k, b]) => h("tr", {}, h("td", { style: "width:38%" }, h("b", {}, b.name)), h("td", {}, b.text))))));
 }
 function showTab(t) {
