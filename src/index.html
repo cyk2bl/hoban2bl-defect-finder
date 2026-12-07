@@ -46,7 +46,16 @@ textarea{min-height:70px;resize:vertical}
 .chip.on{background:var(--primary);color:#06140e;border-color:var(--primary);font-weight:700}
 .chip .n{margin-left:4px;color:var(--bad);font-weight:700}
 .chip.on .n{color:#7a0f05}
-.room{scroll-margin-top:100px}
+.room{scroll-margin-top:calc(var(--stick,103px) + 6px);border-left:6px solid var(--primary)}
+.room.alt{border-left-color:#6aa8ff;background:#111a26}
+.room>summary h3{color:#7fe0b6}
+.room.alt>summary h3{color:#a8cbff}
+.room>summary h3::before{content:"● ";font-size:13px;vertical-align:2px}
+/* 실 이름 띠: 그 방 항목을 내려 보는 동안 탭·칩 바로 아래에 붙어 있음 */
+.room[open]>summary{position:sticky;top:var(--stick,103px);z-index:3;background:var(--surface);margin:-14px -14px 0 -14px;padding:10px 14px;border-radius:12px 12px 0 0;border-bottom:1px solid var(--border)}
+.room.alt[open]>summary{background:#111a26}
+.chip.alt{border-color:#3d5f8f}
+.chip.alt.on{background:#6aa8ff;border-color:#6aa8ff}
 .room>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px}
 .room>summary::-webkit-details-marker{display:none}
 .prog{font-size:13px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -277,8 +286,8 @@ function defectBox(c) {
     h("div", { class: "row", style: "margin-top:6px" }, h("button", { class: "btn sm", onclick: () => file.click() }, "📷 사진 추가"), file, h("span", { class: "muted" }, "줄자·손가락을 같이 찍으면 크기가 보입니다")),
     thumbs);
 }
-function roomCard(zone, r) {
-  const det = h("details", { class: "card room", id: "room-" + zone + r.name, open: true });
+function roomCard(zone, r, idx = 0) {
+  const det = h("details", { class: "card room" + (idx % 2 ? " alt" : ""), id: "room-" + zone + r.name, open: true });
   const keys = r.items.map(it => keyOf(zone, r.name, it));
   const done = keys.filter(k => S.checks[k] && S.checks[k].st).length, bad = keys.filter(k => S.checks[k] && S.checks[k].st === "bad").length;
   det.append(h("summary", {}, h("h3", {}, r.name), h("span", { class: "prog", "data-room": zone + r.name }, `${done}/${keys.length}${bad ? ` · 하자 ${bad}` : ""}`)), h("div", { class: "bar" }, h("i", { style: `width:${keys.length ? done / keys.length * 100 : 0}%` })));
@@ -334,15 +343,22 @@ function renderZone(zone) {
   const sec = $(zone === "P" ? "#tab-unit" : "#tab-common");
   const rooms = zone === "P" ? [...unitRooms(), unitAll()] : commonAreas();
   const chips = h("div", { class: "chips" });
-  for (const r of rooms) {
+  for (const [idx, r] of rooms.entries()) {
     const bad = r.items.filter(it => (S.checks[keyOf(zone, r.name, it)] || {}).st === "bad").length + S.custom.filter(x => x.zone === zone && x.room === r.name).length;
-    chips.append(h("button", { class: "chip", onclick: () => document.getElementById("room-" + zone + r.name).scrollIntoView({ behavior: "smooth" }) }, r.name, bad ? h("span", { class: "n" }, bad) : null));
+    chips.append(h("button", { class: "chip" + (idx % 2 ? " alt" : ""), onclick: () => document.getElementById("room-" + zone + r.name).scrollIntoView({ behavior: "smooth" }) }, r.name, bad ? h("span", { class: "n" }, bad) : null));
   }
   const intro = zone === "P"
     ? h("div", { class: "warn" }, `${S.type} 타입 · 실별로 위에서부터 차례대로 보세요. '중대 후보'는 사용검사 전 조치 대상(주택법 시행령 제53조의2)이라 먼저 확인합니다. 모든 방에서 도배·바닥·콘센트·조명·감지기는 반복 점검.`)
     : h("div", { class: "warn" }, "공용부분은 사전방문 때 들어갈 수 있는 곳만 보고, 사진을 입주예정자협의회에 모아 주세요. 협의회가 시(사용검사권자)·품질점검단에 전달할 수 있습니다(주택법 제48조의3).");
-  sec.replaceChildren(intro, filterBar(zone), chips, ...rooms.map(r => roomCard(zone, r)));
+  sec.replaceChildren(intro, filterBar(zone), chips, ...rooms.map((r, i) => roomCard(zone, r, i)));
+  setStick();
 }
+// 실 이름 띠가 붙을 높이 = 탭 줄 + 실 칩 줄(폰마다 달라서 실제 높이로 계산)
+function setStick() {
+  const nav = document.querySelector("nav.tabs"), chips = document.querySelector("main section:not([hidden]) .chips");
+  if (nav && chips && chips.offsetHeight) document.documentElement.style.setProperty("--stick", (nav.offsetHeight + chips.offsetHeight - 1) + "px");
+}
+addEventListener("resize", setStick);
 function renderSetup() {
   const sec = $("#tab-setup");
   const typeSel = h("select", { onchange: e => { S.type = e.target.value; save(); renderAll(); } }, Object.keys(D.TYPES).map(t => h("option", { value: t, selected: t === S.type }, t + (t === "99B" ? " (도면 없음·99A 구성 준용)" : ""))));
@@ -355,6 +371,7 @@ function renderSetup() {
       h("label", { class: "f" }, "동", h("input", { type: "text", inputmode: "numeric", value: S.dong, placeholder: "예: 210", oninput: e => { S.dong = e.target.value; save(); } })),
       h("label", { class: "f" }, "호", h("input", { type: "text", inputmode: "numeric", value: S.ho, placeholder: "예: 1501", oninput: e => { S.ho = e.target.value; save(); } })),
       h("label", { class: "f" }, "층 구분", floor))),
+    dropCard(),
     h("div", { class: "card" }, h("h3", {}, "계약한 옵션 (선택한 것만 점검 항목에 추가)"), h("div", { style: "margin-top:10px" }, opts)),
     h("div", { class: "card" }, h("h3", {}, "점검 전에 꼭 알 것 — 모집공고에 미리 알린 사항"), h("p", { class: "muted" }, "아래는 공고에 고지돼 하자로 인정받기 어렵습니다. 대신 공고와 다르게 시공됐는지를 보세요."), h("ul", {}, D.NOTICE.map(n => h("li", {}, linkTerms(n))))),
     h("div", { class: "warn" }, "📖 처음 보는 말은 점선 밑줄을 눌러 보세요 — 뜻과 사진 검색이 뜹니다. 전체 목록은 ⑤ 근거·제도 탭의 '용어 사전'."),
@@ -362,12 +379,119 @@ function renderSetup() {
     h("div", { class: "card" }, h("h3", {}, "준비물"), h("p", { class: "muted" }, "마스킹테이프(하자 표시), 고무망치나 볼펜(타일 두드림), 1L 페트병(수전 토출량), 휴대폰 충전기(콘센트 확인), 줄자·수평계 앱, 손전등, 샤프심 0.3mm(균열 폭 비교), 실내화, 물티슈, 보조배터리")),
     h("div", { class: "row no-print" }, h("button", { class: "btn pri", onclick: () => showTab("unit") }, "세대 점검 시작 →")));
 }
-function renderList() {
-  const sec = $("#tab-list");
+const DROP_RE = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+const APP_URL = "https://cyk2bl.github.io/hoban2bl-defect-finder/dist/";
+function dropCard() {
+  const d = S.drop || {}, on = DROP_RE.test(d.url || "");
+  const url = h("input", { type: "url", value: d.url || "", placeholder: "https://script.google.com/macros/s/…/exec" });
+  const code = h("input", { type: "text", value: d.code || "", placeholder: "입예협이 알려준 코드" });
+  const msg = h("p", { class: "muted", "aria-live": "polite" });
+  const keep = () => { const u = url.value.trim(); if (u && !DROP_RE.test(u)) { msg.textContent = "주소 형식이 다릅니다 — https://script.google.com/macros/s/…/exec 이어야 합니다."; return false; } S.drop = u ? { url: u, code: code.value.trim() } : null; save(); return true; };
+  return h("details", { class: "card" },
+    h("summary", {}, h("h3", { style: "display:inline" }, on ? "☁️ 입예협 접수함 — 연결됨 ✅" : "☁️ 입예협 접수함 (선택)")),
+    h("p", { class: "muted", style: "margin-top:8px" }, "입예협 공지 링크로 앱을 열었다면 자동으로 채워져 있습니다. 직접 받은 주소·코드가 있으면 여기에 넣으세요. 하자 목록 탭에서 한 번 누르면 입예협 구글 드라이브의 '동/동·호' 폴더로 저장됩니다."),
+    h("div", { class: "grid2", style: "margin-top:8px" }, h("label", { class: "f" }, "접수함 주소", url), h("label", { class: "f" }, "입예협 코드", code)),
+    h("div", { class: "row", style: "margin-top:8px" },
+      h("button", { class: "btn", onclick: () => { if (keep()) { msg.textContent = S.drop ? "저장했습니다." : "접수함 연결을 지웠습니다."; renderList(); } } }, "저장"),
+      h("button", { class: "btn", onclick: () => { if (!keep() || !S.drop) { msg.textContent = msg.textContent || "주소를 먼저 넣으세요."; return; } const link = `${APP_URL}?drop=${encodeURIComponent(S.drop.url)}&code=${encodeURIComponent(S.drop.code)}`; navigator.clipboard.writeText(link).then(() => msg.textContent = "공지용 링크를 복사했습니다 — 입주민 공지에 붙여 넣으세요.", () => prompt("아래 링크를 복사하세요", link)); } }, "📋 공지용 링크 복사(입예협용)")),
+    msg);
+}
+(function dropFromUrl() { // 공지 링크(?drop=…&code=…)로 열면 접수함 자동 설정
+  const q = new URLSearchParams(location.search), u = q.get("drop");
+  if (u && DROP_RE.test(u)) { S.drop = { url: u, code: q.get("code") || "" }; localStorage.setItem(KEY, JSON.stringify(S)); }
+  if (q.has("drop") || q.has("code")) history.replaceState(null, "", location.pathname + location.hash);
+})();
+function collectRows() {
   const rows = [];
   for (const [k, it, room, zone] of allKeys()) { const c = S.checks[k]; if (c && c.st === "bad") rows.push({ zone, room, title: it.i, memo: c.memo, photos: c.photos, sev: !!it.s, basis: it.b.map(b => (D.BASIS[b] || { name: b }).name).join(" / "), crit: it.c, fix: it.r.map(code => D.REPAIR[code].name.replace(/^하자판정기준 /, "") + " " + D.REPAIR[code].text).join(" / ") }); }
   for (const x of S.custom) rows.push({ zone: x.zone === "P" ? "세대" : "공용", room: x.room, title: x.title || "(이름 없음)", memo: x.memo, photos: x.photos, sev: false, basis: "공동주택관리법 시행령 제37조", crit: "", fix: "" });
   rows.sort((a, b) => (a.zone === "공용") - (b.zone === "공용") || b.sev - a.sev);
+  return rows;
+}
+const csvOf = rows => "﻿" + [["번호", "구분", "위치", "항목", "중대후보", "내용", "판정기준", "근거", "보수방법(하자판정기준)", "사진수"], ...rows.map((r, i) => [i + 1, r.zone, r.room, r.title, r.sev ? "Y" : "", r.memo || "", r.crit, r.basis, r.fix, (r.photos || []).length])].map(a => a.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+const dl = (name, blob) => { const a = h("a", { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); };
+// ── 입예협에 보내기
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const blobB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
+const safeName = s => String(s).replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 40);
+async function reportHtml(rows) {
+  const parts = [];
+  for (const [i, r] of rows.entries()) {
+    const imgs = [];
+    for (const pid of r.photos || []) { const src = await pGet(pid); if (src) imgs.push(`<img src="${src}" alt="하자 사진">`); }
+    parts.push(`<div class="it"><h3>${i + 1}. ${esc(r.title)}${r.sev ? ' <span class="sev">중대 후보</span>' : ""}</h3><p class="w">${esc(r.zone)} · ${esc(r.room)}</p>${r.memo ? `<p>${esc(r.memo)}</p>` : ""}${r.crit ? `<p class="m">판정 기준: ${esc(r.crit)}</p>` : ""}<p class="m">근거: ${esc(r.basis)}</p>${r.fix ? `<p class="m">보수 방법: ${esc(r.fix)}</p>` : ""}<div class="ph">${imgs.join("")}</div></div>`);
+  }
+  return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>2BL 하자 ${esc(S.dong)}동 ${esc(S.ho)}호</title><style>body{font:15px/1.6 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#0c1411;color:#e7efe9;margin:0 auto;padding:16px;max-width:900px}h1{font-size:21px;margin:0 0 4px}h3{margin:0 0 2px;font-size:16px}.it{border-top:1px solid #2a3b33;padding:12px 0}.w,.m{color:#9fb1a7;font-size:13px;margin:2px 0}.sev{color:#ff7a6e;font-size:12px;border:1px solid #ff7a6e;border-radius:6px;padding:0 6px}.ph img{width:48%;max-width:420px;margin:6px 6px 0 0;border-radius:6px}@media print{body{background:#fff;color:#000}.w,.m{color:#444}}</style></head><body><h1>2BL 사전점검 하자 — ${esc(S.dong)}동 ${esc(S.ho)}호 (${esc(S.type)})</h1><p class="m">작성 ${new Date().toLocaleString("ko-KR")} · ${rows.length}건 · 사진 포함 · 2BL 하자 탐지기</p>${parts.join("")}</body></html>`;
+}
+// 보낼 파일: 보고서(사진 포함 1파일) + 엑셀용 CSV (+ 드라이브는 사진 낱장도)
+async function packFiles(rows, withPhotos) {
+  const d = new Date(), p2 = n => String(n).padStart(2, "0");
+  const stamp = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}`;
+  const who = `${safeName(S.dong)}동${safeName(S.ho)}호`;
+  const files = [
+    { name: `${stamp}_${who}_하자보고서.html`, mime: "text/html", blob: new Blob([await reportHtml(rows)], { type: "text/html" }) },
+    { name: `${stamp}_${who}_하자목록.csv`, mime: "text/csv", blob: new Blob([csvOf(rows)], { type: "text/csv" }) }];
+  if (withPhotos) for (const [i, r] of rows.entries()) for (const [j, pid] of (r.photos || []).entries()) {
+    const src = await pGet(pid); if (!src) continue;
+    files.push({ name: `${stamp}_${who}_${i + 1}_${safeName(r.room)}_${safeName(r.title)}_${j + 1}.jpg`, mime: "image/jpeg", blob: await (await fetch(src)).blob() });
+  }
+  return files;
+}
+async function sendDrive(rows, status, btn) {
+  btn.disabled = true;
+  let n = 0;
+  try {
+    const files = await packFiles(rows, true);
+    for (const f of files) {
+      status.textContent = `보내는 중… ${++n}/${files.length}`;
+      const res = await fetch(S.drop.url, { method: "POST", body: JSON.stringify({ code: S.drop.code || "", dong: S.dong, ho: S.ho, type: S.type, name: f.name, mime: f.mime, data: await blobB64(f.blob) }) });
+      const j = await res.json().catch(() => ({ ok: false, error: "접수함 응답을 읽지 못했습니다" }));
+      if (!j.ok) throw new Error(j.error || "접수 실패");
+    }
+    S.sentAt = Date.now(); save();
+    status.textContent = `✅ 보냈습니다 — 파일 ${files.length}개가 입예협 드라이브 '${S.dong}동 ${S.ho}호' 폴더에 저장됐습니다. 다시 보내면 새 파일로 추가됩니다.`;
+  } catch (e) {
+    status.textContent = `❌ 보내지 못했습니다(${n ? n - 1 : 0}개까지 저장됨): ${e.message}. 인터넷·입예협 코드를 확인하거나 '카톡·메일로 보내기'를 쓰세요.`;
+  } finally { btn.disabled = false; }
+}
+async function shareFiles(rows) {
+  const files = (await packFiles(rows, false)).map(f => new File([f.blob], f.name, { type: f.mime }));
+  const data = { title: "2BL 사전점검 하자", text: `${S.dong}동 ${S.ho}호 사전점검 하자 ${rows.length}건 — 사진 포함 보고서 첨부`, files };
+  if (navigator.canShare && navigator.canShare(data)) {
+    try { await navigator.share(data); } catch (e) { if (e.name !== "AbortError") alert("공유하지 못했습니다: " + e.message); }
+  } else {
+    files.forEach(f => dl(f.name, f));
+    alert("이 화면에서는 바로 공유가 안 돼 파일 2개(보고서·목록)를 내려받았습니다. 카톡 1:1 채팅이나 메일에 '파일 첨부'로 보내 주세요.\n\n카톡 안에서 연 경우: 오른쪽 위 ⋮ → '다른 브라우저로 열기' 후 다시 누르면 바로 공유됩니다.");
+  }
+}
+function sendCard(allRows) {
+  const card = h("div", { class: "card no-print", id: "sendCard" });
+  const draw = () => {
+    const scope = S.sendScope || "all";
+    const rows = scope === "common" ? allRows.filter(r => r.zone === "공용") : allRows;
+    const nPhotos = rows.reduce((a, r) => a + (r.photos || []).length, 0);
+    const hasAddr = !!(S.dong && S.ho), drop = S.drop && DROP_RE.test(S.drop.url || "");
+    const status = h("p", { class: "muted", "aria-live": "polite" }, S.sentAt ? `마지막으로 보낸 때: ${new Date(S.sentAt).toLocaleString("ko-KR")}` : "");
+    const driveBtn = h("button", { class: "btn pri", disabled: hasAddr && S.consent && rows.length && drop ? null : true, onclick: () => sendDrive(rows, status, driveBtn) }, "☁️ 입예협 구글 드라이브로 보내기");
+    card.replaceChildren(
+      h("h3", {}, "📤 입예협에 보내기"),
+      h("p", { class: "muted" }, "하자 목록과 사진을 보고서 파일 하나로 묶어 보냅니다. 받는 쪽은 파일 하나만 열면 사진까지 다 보입니다."),
+      h("div", { class: "row", style: "margin:8px 0" }, ...[["all", "전체(세대+공용)"], ["common", "공용부분만"]].map(([v, l]) => h("button", { class: "chip" + (scope === v ? " on" : ""), onclick: () => { S.sendScope = v; save(); draw(); } }, l))),
+      h("p", { style: "margin:4px 0" }, h("b", {}, `${S.dong || "?"}동 ${S.ho || "?"}호`), ` · 하자 ${rows.length}건 · 사진 ${nPhotos}장`),
+      hasAddr ? null : h("div", { class: "warn" }, "① 세대 설정에서 동·호를 먼저 적어 주세요 — 입예협이 동·호별로 정리합니다."),
+      h("label", { class: "chk", style: "margin:8px 0" }, h("input", { type: "checkbox", checked: !!S.consent, onchange: e => { S.consent = e.target.checked; save(); draw(); } }), "동·호수와 하자 사진을 입예협에 보내는 데 동의합니다"),
+      h("div", { class: "row" }, driveBtn,
+        h("button", { class: "btn", disabled: S.consent && rows.length ? null : true, onclick: () => shareFiles(rows) }, "💬 카톡·메일로 보내기")),
+      h("p", { class: "muted", style: "margin-top:8px" }, drop ? "☁️ 받는 곳: 입예협 접수함(설정됨) — 드라이브에 '동/동·호' 폴더로 자동 정리됩니다." : "☁️ 구글 드라이브 보내기는 입예협이 '접수함'을 만들어 공지 링크를 돌리면 켜집니다(그 링크로 앱을 열면 자동 설정)."),
+      h("p", { class: "muted" }, "💬 카톡·메일: 폰 공유창이 뜨면 입예협 담당자 1:1 채팅·카카오톡 채널·메일을 고르세요(오픈채팅방 말고)."),
+      status);
+  };
+  draw();
+  return card;
+}
+function renderList() {
+  const sec = $("#tab-list");
+  const rows = collectRows();
   const listCard = h("div", { class: "card" });
   if (!rows.length) listCard.append(h("p", { class: "muted" }, "아직 '하자'로 표시한 항목이 없습니다."));
   rows.forEach((r, i) => {
@@ -375,8 +499,7 @@ function renderList() {
     listCard.append(h("div", { class: "list-item" }, h("div", { class: "ititle" }, `${i + 1}. ${r.title}`, r.sev ? h("span", { class: "badge sev" }, "중대 후보") : null), h("div", { class: "where" }, `${r.zone} · ${r.room}`), r.memo ? h("div", {}, r.memo) : null, h("div", { class: "muted" }, "근거: " + r.basis), r.fix ? h("div", { class: "muted" }, "🔧 고치는 방법: " + r.fix) : null, th));
   });
   const text = () => `[2BL 사전점검 하자 목록] ${S.dong}동 ${S.ho}호 (${S.type})\n` + rows.map((r, i) => `${i + 1}. [${r.zone}·${r.room}] ${r.title}${r.sev ? " (중대)" : ""} — ${r.memo || "내용 미기재"}`).join("\n");
-  const csv = () => "﻿" + [["번호", "구분", "위치", "항목", "중대후보", "내용", "판정기준", "근거", "보수방법(하자판정기준)", "사진수"], ...rows.map((r, i) => [i + 1, r.zone, r.room, r.title, r.sev ? "Y" : "", r.memo || "", r.crit, r.basis, r.fix, (r.photos || []).length])].map(a => a.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
-  const dl = (name, blob) => { const a = h("a", { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); };
+  const csv = () => csvOf(rows);
   const tag = `${S.dong || "동"}동${S.ho || "호"}호`;
   sec.replaceChildren(
     h("div", { id: "printHead" }, h("h2", {}, `2BL 사전점검 하자 목록 — ${S.dong}동 ${S.ho}호 (${S.type})`), h("p", {}, `작성일 ${new Date().toLocaleDateString("ko-KR")} · 총 ${rows.length}건`)),
@@ -386,6 +509,7 @@ function renderList() {
       h("button", { class: "btn", onclick: () => print() }, "인쇄·PDF"),
       h("button", { class: "btn", onclick: async () => { const out = { ...S, photoData: {} }; for (const r of rows) for (const pid of r.photos || []) out.photoData[pid] = await pGet(pid); dl(`2BL_하자기록_${tag}.json`, new Blob([JSON.stringify(out)], { type: "application/json" })); } }, "백업 저장"),
       h("label", { class: "btn", style: "display:inline-flex;align-items:center" }, "백업 불러오기", h("input", { type: "file", accept: "application/json", hidden: true, onchange: async e => { try { const o = JSON.parse(await e.target.files[0].text()); for (const [pid, v] of Object.entries(o.photoData || {})) if (v) await pPut(pid, v); delete o.photoData; Object.assign(S, o); save(); renderAll(); alert("불러왔습니다."); } catch { alert("백업 파일을 읽지 못했습니다."); } } }))),
+    rows.length ? sendCard(rows) : null,
     h("div", { class: "warn no-print" }, "접수 요령: 하자마다 마스킹테이프를 붙이고 사진을 찍은 뒤, 현장 하자접수(채들 앱/접수처)에 그대로 옮기세요. 사업주체는 사전방문 종료일부터 7일 이내 조치계획을 시에 내고 입주예정자에게 알려야 합니다."),
     listCard,
     h("div", { class: "row no-print" }, h("button", { class: "btn", onclick: () => { if (!confirm("모든 점검 기록과 사진을 지울까요? 되돌릴 수 없습니다.")) return; indexedDB.deleteDatabase("2bl-defect-photos"); localStorage.removeItem(KEY); location.reload(); } }, "전체 초기화")));
@@ -417,6 +541,7 @@ function showTab(t) {
   if (t === "list") renderList();
   if (t === "unit") renderZone("P");
   if (t === "common") renderZone("C");
+  setStick();
   scrollTo(0, 0);
 }
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => showTab(b.dataset.tab));
